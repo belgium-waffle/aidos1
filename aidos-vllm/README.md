@@ -31,6 +31,21 @@ the plugin alone (for example with your own bundles):
 `pip install "aidos-vllm[bm25] @ git+https://github.com/belgium-waffle/aidos1#subdirectory=aidos-vllm"`.
 Not yet on PyPI.
 
+### Docker
+
+The same, without a local Python or CUDA setup, on the official vLLM 0.21.0 image:
+
+```bash
+docker build -t aidos .                          # from aidos-vllm/
+docker run --gpus all -v ~/.cache/huggingface:/root/.cache/huggingface aidos \
+    aidos verify --model Qwen/Qwen2.5-7B-Instruct --bundle bundles/qwen2.5-7b-instruct
+docker run --gpus all -p 8000:8000 -v ~/.cache/huggingface:/root/.cache/huggingface \
+    -v $PWD/my_corpus.jsonl:/data/corpus.jsonl aidos sh -c \
+    "aidos config bundles/qwen2.5-7b-instruct --lam 1 --retriever /data/corpus.jsonl -o aidos.json && \
+     AIDOS_CONFIG=/opt/aidos-vllm/aidos.json vllm serve Qwen/Qwen2.5-7B-Instruct --host 0.0.0.0 \
+     --scheduler-cls aidos.engine.scheduler.AidosScheduler --no-async-scheduling"
+```
+
 ## Quickstart
 
 Released head bundles (heads plus calibrated thresholds) are in `bundles/`:
@@ -128,7 +143,7 @@ aidos verify --model Qwen/Qwen2.5-7B-Instruct --bundle bundles/qwen2.5-7b-instru
 - vLLM V1, 0.21.x. Synchronous scheduling is required (`--no-async-scheduling`); no speculative
   decoding or pipeline parallelism. Tensor parallelism works.
 - Requests that ask for logprobs or structured output are left untouched.
-- Overhead: per decode step about 2–3% at 32–70B and 9–10% at 7–8B; end to end at 7B, 2–3% fewer requests per
+- Overhead: per decode step about 2–3% at 32–70B and 9–10% at 7–8B; end to end at 7B, 2–4% fewer requests per
   second than vLLM with the same synchronous scheduling, plus about 5% from giving up vLLM's asynchronous scheduling.
 - The heads are trained per model on short-answer QA (TriviaQA, PopQA); the hallucination-budget
   guarantee assumes your questions resemble the calibration data and does not hold under

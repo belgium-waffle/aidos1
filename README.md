@@ -12,7 +12,7 @@ and acts on them in the scheduler:
 - **Exact:** insertion and rollback produce the same tokens as recomputing from scratch, including with tensor
   parallelism. `aidos verify` checks this on your own GPU and vLLM build.
 
-It is a plugin, not a fork: it does nothing unless `AIDOS_CONFIG` is set. Calibrated heads ship for six models,
+It is a plugin, not a fork: it does nothing unless `AIDOS_CONFIG` is set. Calibrated heads ship for six models (plus a Qwen2.5-3B bundle made with `aidos fit`),
 and `aidos fit` trains them for another model in about ten minutes on one GPU.
 
 This repository accompanies the system demonstration paper (under review).
@@ -103,8 +103,7 @@ from 7B to 70B. Source tables are in [paper/results](paper/results); see [paper/
   scheduling.
 - **Serving throughput** (Qwen2.5-7B, one H100, 256 concurrent requests, cached retrieval, full test split): against
   retrieving for every question, Aidos at λ = 0.1 matches its accuracy (0.571 vs 0.568) with 45% fewer hallucinations
-  and 18% higher throughput; at λ = 1 it cuts hallucinations by 84% at 42% higher throughput. With 50 ms of retrieval
-  latency, always-retrieve loses a third of its throughput and Aidos none.
+  and 18% higher throughput; at λ = 1 it cuts hallucinations by 84% at 42% higher throughput.
 
 ## Limitations
 

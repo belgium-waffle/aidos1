@@ -71,7 +71,7 @@ Python search function. MIT licence.</p>
 comparisons (48 of 48 on a sealed held-out set), with 0.40–0.57 times the hallucination of the strongest.</li>
 <li><b>Cost-aware:</b> wrong on 6.9% / 3.8% / 1.7% of questions at λ = 1 / 2 / 4, where a reasoning model with search stays at
 about 25%, and 6–21 times faster.</li>
-<li><b>Cheap to run:</b> 2–3% fewer requests per second than vLLM with the same scheduling (7B, 256 concurrent requests).</li>
+<li><b>Cheap to run:</b> scoring every token costs 2–4% of requests per second against vLLM with the same scheduling (7B, 128–256 concurrent requests); Aidos also needs synchronous scheduling, which costs about 5% more.</li>
 </ul>
 <img class="fig" src="figures/fig_lamsweep.png" alt="Accuracy and correct answers per second against hallucination rate for Aidos at several λ and for always-retrieve.">
 <p class="note">Throughput figure: Qwen2.5-7B, one H100, 256 concurrent requests, cached retrieval, full test split (3,176

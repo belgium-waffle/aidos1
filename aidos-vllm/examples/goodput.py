@@ -7,7 +7,11 @@ qa.jsonl: one {"question": ..., "answers": [...]} per line. Each (condition, loa
 (one engine per process; the scheduler class is fixed at engine start). Conditions:
   vanilla        plain vLLM, greedy, closed-book (Aidos plugin disabled: VLLM_PLUGINS="")
   vanilla_sync   as vanilla with synchronous scheduling (Aidos requires it): the like-for-like overhead baseline
-  always_rag     plain vLLM; BM25 top-k for every question (timed, part of wall time), then a RAG prompt
+  always_rag     plain vLLM; top-k passages for every question first (timed, part of wall time), then one batch of
+                 RAG prompts. Retrieval does NOT overlap generation here; examples/serve_bench.py has the pipelined
+                 baseline (each request submitted as soon as its own passages arrive) and per-request latency
+  aidos_always   Aidos forced to retrieve at prefill for every question (policy "retrieve", gap threshold below any
+                 score): always-retrieve through the in-engine pause-and-insert path
   aidos_observe  Aidos scheduler scoring every step but never acting (measures the scoring overhead)
   aidos          Aidos with the bundle's runtime at --lam (route-eu: answer, retrieve in-loop, or abstain)
 Per run: wall time, requests/s, output tokens/s, accuracy, abstention, hallucination (wrong and not
@@ -24,7 +28,7 @@ import sys
 import time
 from pathlib import Path
 
-CONDITIONS = ("vanilla", "vanilla_sync", "always_rag", "aidos_observe", "aidos")
+CONDITIONS = ("vanilla", "vanilla_sync", "always_rag", "aidos_always", "aidos_observe", "aidos")
 
 
 def run_one(a):
@@ -45,7 +49,8 @@ def run_one(a):
         llm = LLM(model=a.model, **eng, **({"async_scheduling": False} if a.condition == "vanilla_sync" else {}))
     else:
         from aidos import make_llm, runtime_config
-        over = {"policy": "observe"} if a.condition == "aidos_observe" else {}
+        over = ({"policy": "observe"} if a.condition == "aidos_observe"
+                else {"policy": "retrieve", "tau_gap": -1.0} if a.condition == "aidos_always" else {})
         rt = runtime_config(a.bundle, lam=a.lam, retriever=a.retriever, retrieval_delay_ms=a.delay_ms,
                             retrieval_workers=a.workers, **over)
         llm = make_llm(a.model, rt, config_path=Path(a.out) / f"runtime_{a.condition}_{a.load}.json", **eng)
@@ -112,7 +117,7 @@ def main():
     ap.add_argument("--loads", type=int, nargs="+", default=[32, 128, 256])
     ap.add_argument("--delay-ms", type=float, default=0.0, help="latency added to every retrieval (both RAG conditions)")
     ap.add_argument("--workers", type=int, default=8, help="concurrent retrievals (both RAG conditions)")
-    ap.add_argument("--conditions", nargs="+", default=[c for c in CONDITIONS if c != "vanilla_sync"])
+    ap.add_argument("--conditions", nargs="+", default=[c for c in CONDITIONS if c not in ("vanilla_sync", "aidos_always")])
     ap.add_argument("--condition", help=argparse.SUPPRESS)
     ap.add_argument("--load", type=int, help=argparse.SUPPRESS)
     a = ap.parse_args()
