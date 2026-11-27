@@ -101,9 +101,13 @@ from 7B to 70B. Source tables are in [paper/results](paper/results); see [paper/
 - **Overhead.** Per decoding step 1.8–2.9% at 32–70B and 9–10% at 7–8B. End to end at 7B: 2–4% fewer requests per
   second than vLLM with the same synchronous scheduling, plus about 5% from giving up vLLM's asynchronous
   scheduling.
-- **Serving throughput** (Qwen2.5-7B, one H100, 256 concurrent requests, cached retrieval, full test split): against
-  retrieving for every question, Aidos at λ = 0.1 matches its accuracy (0.571 vs 0.568) with 45% fewer hallucinations
-  and 18% higher throughput; at λ = 1 it cuts hallucinations by 84% at 42% higher throughput.
+- **Serving** (Qwen2.5-7B, one H100, 256 concurrent clients of vLLM's async engine, cached retrieval, full test
+  split; `examples/serve_bench.py`): against an always-retrieve client that submits each request as soon as its
+  passages arrive, Aidos delivers as many correct answers per second (50.4 at λ = 0.1 and 50.1 at λ = 1, against
+  49.4) with 45% and 84% fewer hallucinations. Forced to retrieve for everything it is 14% slower than that client.
+  With live BM25 over 21M passages, where search is the bottleneck, it delivers 18% more correct answers per second
+  because it searches for 69% of questions. At 70 requests per second, median / p99 latency is 0.08 / 0.29 s at λ = 1
+  against 0.11 / 0.35 s.
 
 ## Limitations
 

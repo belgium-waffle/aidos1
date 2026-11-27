@@ -1,0 +1,64 @@
+{"i": 0, "ttft": 0.02806611405685544, "e2e": 0.09611751232296228, "text": "Harlem Rugby", "tokens": 4, "stop_reason": null, "finish": "stop", "abstained": false, "correct": false, "retrieved": false}
+{"i": 1, "ttft": 0.08632528968155384, "e2e": 0.09622980980202556, "text": "Invention", "tokens": 3, "stop_reason": null, "finish": "stop", "abstained": false, "correct": false, "retrieved": false}
+{"i": 2, "ttft": 0.0857472731731832, "e2e": 0.09449402336031199, "text": "3", "tokens": 2, "stop_reason": null, "finish": "stop", "abstained": false, "correct": false, "retrieved": false}
+{"i": 3, "ttft": 0.08529180800542235, "e2e": 0.09519433509558439, "text": "Nautilus", "tokens": 3, "stop_reason": null, "finish": "stop", "abstained": false, "correct": true, "retrieved": false}
+{"i": 4, "ttft": 0.08483841735869646, "e2e": 0.1261776122264564, "text": "Sex, Drugs, Rock & Roll", "tokens": 8, "stop_reason": null, "finish": "stop", "abstained": false, "correct": true, "retrieved": false}
+{"i": 5, "ttft": 0.08436719933524728, "e2e": 0.10616967407986522, "text": "Mount Rainier", "tokens": 4, "stop_reason": null, "finish": "stop", "abstained": false, "correct": true, "retrieved": false}
+{"i": 6, "ttft": 0.08395070303231478, "e2e": 0.09385208785533905, "text": "Passions", "tokens": 3, "stop_reason": null, "finish": "stop", "abstained": false, "correct": false, "retrieved": false}
+{"i": 7, "ttft": 0.08354631485417485, "e2e": 0.09344897326081991, "text": "Catan", "tokens": 3, "stop_reason": null, "finish": "stop", "abstained": false, "correct": false, "retrieved": false}
+{"i": 8, "ttft": 0.08315500803291798, "e2e": 0.12448833510279655, "text": "Yishuv HaYashan", "tokens": 8, "stop_reason": null, "finish": "stop", "abstained": false, "correct": false, "retrieved": false}
+{"i": 9, "ttft": 0.08278238773345947, "e2e": 0.09152557281777263, "text": "charm", "tokens": 2, "stop_reason": null, "finish": "stop", "abstained": false, "correct": false, "retrieved": false}
+{"i": 10, "ttft": 0.08235377399250865, "e2e": 0.10415204288437963, "text": "Bavaria", "tokens": 4, "stop_reason": null, "finish": "stop", "abstained": false, "correct": true, "retrieved": false}
+{"i": 11, "ttft": 0.08172771288082004, "e2e": 0.09047253103926778, "text": "John", "tokens": 2, "stop_reason": null, "finish": "stop", "abstained": false, "correct": false, "retrieved": false}
+{"i": 12, "ttft": 0.08130954531952739, "e2e": 0.09120179619640112, "text": "West Indies", "tokens": 3, "stop_reason": null, "finish": "stop", "abstained": false, "correct": false, "retrieved": false}
+{"i": 13, "ttft": 0.08089805720373988, "e2e": 0.12223738338798285, "text": "Aidale\u65af\u91cc\u5170\u5361", "tokens": 8, "stop_reason": null, "finish": "stop", "abstained": false, "correct": false, "retrieved": false}
+{"i": 14, "ttft": 0.08049241779372096, "e2e": 0.09038507007062435, "text": "Elizabeth Monroe", "tokens": 3, "stop_reason": null, "finish": "stop", "abstained": false, "correct": false, "retrieved": false}
+{"i": 15, "ttft": 0.08008609712123871, "e2e": 0.08997954986989498, "text": "Keep Peace", "tokens": 3, "stop_reason": null, "finish": "stop", "abstained": false, "correct": false, "retrieved": false}
+{"i": 16, "ttft": 0.07966403337195516, "e2e": 0.11507019493728876, "text": "The Count of Monte Cristo", "tokens": 7, "stop_reason": null, "finish": "stop", "abstained": false, "correct": true, "retrieved": false}
+{"i": 17, "ttft": 0.07924429327249527, "e2e": 0.10102833993732929, "text": "Fox News Channel", "tokens": 4, "stop_reason": null, "finish": "stop", "abstained": false, "correct": true, "retrieved": false}
+{"i": 18, "ttft": 0.07873944425955415, "e2e": 0.12006556009873748, "text": "Rear Admiral (Lower Half)", "tokens": 8, "stop_reason": null, "finish": "stop", "abstained": false, "correct": false, "retrieved": false}
+{"i": 19, "ttft": 0.07834200700744987, "e2e": 0.08823331724852324, "text": "Michael Foot", "tokens": 3, "stop_reason": null, "finish": "stop", "abstained": false, "correct": true, "retrieved": false}
+{"i": 20, "ttft": 0.07794839609414339, "e2e": 0.08668347913771868, "text": "Red", "tokens": 2, "stop_reason": null, "finish": "stop", "abstained": false, "correct": false, "retrieved": false}
+{"i": 21, "ttft": 0.07757253106683493, "e2e": 0.10165454121306539, "text": "The Merchant of Venice", "tokens": 5, "stop_reason": null, "finish": "stop", "abstained": false, "correct": true, "retrieved": false}
+{"i": 22, "ttft": 0.07717424212023616, "e2e": 0.10126049816608429, "text": "Infinite monkey theorem", "tokens": 5, "stop_reason": null, "finish": "stop", "abstained": false, "correct": true, "retrieved": false}
+{"i": 23, "ttft": 0.07656840281561017, "e2e": 0.10616500675678253, "text": "The Enigma Variations", "tokens": 6, "stop_reason": null, "finish": "stop", "abstained": false, "correct": true, "retrieved": false}
+{"i": 24, "ttft": 0.07613700535148382, "e2e": 0.11151418415829539, "text": "Vikram Sarabhai", "tokens": 7, "stop_reason": null, "finish": "stop", "abstained": false, "correct": false, "retrieved": false}
+{"i": 25, "ttft": 0.07575725391507149, "e2e": 0.08563135797157884, "text": "Iron Man", "tokens": 3, "stop_reason": null, "finish": "stop", "abstained": false, "correct": true, "retrieved": false}
+{"i": 26, "ttft": 0.07534287124872208, "e2e": 0.09942668303847313, "text": "Teletubbies", "tokens": 5, "stop_reason": null, "finish": "stop", "abstained": false, "correct": false, "retrieved": false}
+{"i": 27, "ttft": 0.07495992723852396, "e2e": 0.11033109622076154, "text": "Jawaharlal Nehru", "tokens": 7, "stop_reason": null, "finish": "stop", "abstained": false, "correct": true, "retrieved": false}
+{"i": 28, "ttft": 0.07456120662391186, "e2e": 0.09632085775956511, "text": "Iberia", "tokens": 4, "stop_reason": null, "finish": "stop", "abstained": false, "correct": true, "retrieved": false}
+{"i": 29, "ttft": 0.07418239768594503, "e2e": 0.10376967769116163, "text": " Gioachino Rossini", "tokens": 6, "stop_reason": null, "finish": "stop", "abstained": false, "correct": true, "retrieved": false}
+{"i": 30, "ttft": 0.07372782472521067, "e2e": 0.10331923188641667, "text": "Richard Brinsley Sheridan", "tokens": 6, "stop_reason": null, "finish": "stop", "abstained": false, "correct": true, "retrieved": false}
+{"i": 31, "ttft": 0.07334893615916371, "e2e": 0.08322296012192965, "text": "Arkansas", "tokens": 3, "stop_reason": null, "finish": "stop", "abstained": false, "correct": true, "retrieved": false}
+{"i": 32, "ttft": 0.072986651211977, "e2e": 0.10834659403190017, "text": "Transvaal, South Africa", "tokens": 7, "stop_reason": null, "finish": "stop", "abstained": false, "correct": false, "retrieved": false}
+{"i": 33, "ttft": 0.072603405918926, "e2e": 0.08247885201126337, "text": " Theodore Roosevelt", "tokens": 3, "stop_reason": null, "finish": "stop", "abstained": false, "correct": true, "retrieved": false}
+{"i": 34, "ttft": 0.08091018488630652, "e2e": 0.11345422687008977, "text": "Tinchy Stryder", "tokens": 7, "stop_reason": null, "finish": "stop", "abstained": false, "correct": false, "retrieved": false}
+{"i": 35, "ttft": 0.08038998395204544, "e2e": 0.11293808231130242, "text": "Gwyneth Paltrow", "tokens": 7, "stop_reason": null, "finish": "stop", "abstained": false, "correct": true, "retrieved": false}
+{"i": 36, "ttft": 0.07990316208451986, "e2e": 0.08106138184666634, "text": "California", "tokens": 2, "stop_reason": null, "finish": "stop", "abstained": false, "correct": true, "retrieved": false}
+{"i": 37, "ttft": 0.07952758902683854, "e2e": 0.09256176091730595, "text": "Portugal", "tokens": 3, "stop_reason": null, "finish": "stop", "abstained": false, "correct": true, "retrieved": false}
+{"i": 38, "ttft": 0.07917022192850709, "e2e": 0.09221059316769242, "text": "Bono", "tokens": 3, "stop_reason": null, "finish": "stop", "abstained": false, "correct": false, "retrieved": false}
+{"i": 39, "ttft": 0.07879118202254176, "e2e": 0.09965052036568522, "text": "\"Get Back\"", "tokens": 5, "stop_reason": null, "finish": "stop", "abstained": false, "correct": false, "retrieved": false}
+{"i": 40, "ttft": 0.07841410487890244, "e2e": 0.07957519963383675, "text": "3", "tokens": 2, "stop_reason": null, "finish": "stop", "abstained": false, "correct": true, "retrieved": false}
+{"i": 41, "ttft": 0.0780178103595972, "e2e": 0.0910606849938631, "text": "basketball", "tokens": 3, "stop_reason": null, "finish": "stop", "abstained": false, "correct": false, "retrieved": false}
+{"i": 42, "ttft": 0.07763531571254134, "e2e": 0.10425842273980379, "text": "Chrysalis Records", "tokens": 6, "stop_reason": null, "finish": "stop", "abstained": false, "correct": false, "retrieved": false}
+{"i": 43, "ttft": 0.07710707187652588, "e2e": 0.09244914120063186, "text": "same-sex pairing", "tokens": 4, "stop_reason": null, "finish": "stop", "abstained": false, "correct": false, "retrieved": false}
+{"i": 44, "ttft": 0.07664294494315982, "e2e": 0.09198783803731203, "text": "Harry Ramsden", "tokens": 4, "stop_reason": null, "finish": "stop", "abstained": false, "correct": true, "retrieved": false}
+{"i": 45, "ttft": 0.07625713478773832, "e2e": 0.09160425188019872, "text": "Wiltshire", "tokens": 4, "stop_reason": null, "finish": "stop", "abstained": false, "correct": true, "retrieved": false}
+{"i": 46, "ttft": 0.07584127970039845, "e2e": 0.08888876205310225, "text": "Hamlet", "tokens": 3, "stop_reason": null, "finish": "stop", "abstained": false, "correct": true, "retrieved": false}
+{"i": 47, "ttft": 0.07546933088451624, "e2e": 0.09081565588712692, "text": "Telford", "tokens": 4, "stop_reason": null, "finish": "stop", "abstained": false, "correct": true, "retrieved": false}
+{"i": 48, "ttft": 0.0749781932681799, "e2e": 0.09032670222222805, "text": "Bordeaux", "tokens": 4, "stop_reason": null, "finish": "stop", "abstained": false, "correct": true, "retrieved": false}
+{"i": 49, "ttft": 0.07457078108564019, "e2e": 0.08762217918410897, "text": "East River", "tokens": 3, "stop_reason": null, "finish": "stop", "abstained": false, "correct": true, "retrieved": false}
+{"i": 50, "ttft": 0.07420250819996, "e2e": 0.08955061621963978, "text": "Sicily", "tokens": 4, "stop_reason": null, "finish": "stop", "abstained": false, "correct": true, "retrieved": false}
+{"i": 51, "ttft": 0.07499499898403883, "e2e": 0.1004355987533927, "text": "Derek Draper", "tokens": 5, "stop_reason": null, "finish": "stop", "abstained": false, "correct": false, "retrieved": false}
+{"i": 52, "ttft": 0.07453293539583683, "e2e": 0.08872008929029107, "text": "Alan Bloom", "tokens": 3, "stop_reason": null, "finish": "stop", "abstained": false, "correct": false, "retrieved": false}
+{"i": 53, "ttft": 0.07412674417719245, "e2e": 0.0883156112395227, "text": "Jack Nicholson", "tokens": 3, "stop_reason": null, "finish": "stop", "abstained": false, "correct": false, "retrieved": false}
+{"i": 54, "ttft": 0.07374736433848739, "e2e": 0.09342400496825576, "text": "Adam Gilchrist", "tokens": 4, "stop_reason": null, "finish": "stop", "abstained": false, "correct": false, "retrieved": false}
+{"i": 55, "ttft": 0.07333478471264243, "e2e": 0.09301540208980441, "text": "The Ambassadors", "tokens": 4, "stop_reason": null, "finish": "stop", "abstained": false, "correct": true, "retrieved": false}
+{"i": 56, "ttft": 0.07294081337749958, "e2e": 0.09837148943915963, "text": "Zanzibar", "tokens": 5, "stop_reason": null, "finish": "stop", "abstained": false, "correct": true, "retrieved": false}
+{"i": 57, "ttft": 0.07237577391788363, "e2e": 0.08656625263392925, "text": "Mercury", "tokens": 3, "stop_reason": null, "finish": "stop", "abstained": false, "correct": true, "retrieved": false}
+{"i": 58, "ttft": 0.07198782078921795, "e2e": 0.0916693089529872, "text": "Reredos", "tokens": 4, "stop_reason": null, "finish": "stop", "abstained": false, "correct": true, "retrieved": false}
+{"i": 59, "ttft": 0.0716143287718296, "e2e": 0.09129838179796934, "text": "Buster Brown", "tokens": 4, "stop_reason": null, "finish": "stop", "abstained": false, "correct": false, "retrieved": false}
+{"i": 60, "ttft": 0.07119724294170737, "e2e": 0.09662265097722411, "text": "Poland and Ukraine", "tokens": 5, "stop_reason": null, "finish": "stop", "abstained": false, "correct": false, "retrieved": false}
+{"i": 61, "ttft": 0.07081214431673288, "e2e": 0.09624026622623205, "text": "1923", "tokens": 5, "stop_reason": null, "finish": "stop", "abstained": false, "correct": true, "retrieved": false}
+{"i": 62, "ttft": 0.07045385707169771, "e2e": 0.08464933326467872, "text": "Monstro", "tokens": 3, "stop_reason": null, "finish": "stop", "abstained": false, "correct": false, "retrieved": false}
+{"i": 63, "ttft": 0.07004416082054377, "e2e": 0.08424204075708985, "text": "Finland", "tokens": 3, "stop_reason": null, "finish": "stop", "abstained": false, "correct": true, "retrieved": false}

@@ -106,8 +106,8 @@ about 25%, and 6–21 times faster.</li>
 <li><b>Cheap to run:</b> scoring every token costs 2–4% of requests per second against vLLM with the same scheduling (7B, 128–256 concurrent requests); Aidos also needs synchronous scheduling, which costs about 5% more.</li>
 </ul>
 <img class="fig" src="figures/fig_lamsweep.png" alt="Accuracy and correct answers per second against hallucination rate for Aidos at several λ and for always-retrieve.">
-<p class="note">Throughput figure: Qwen2.5-7B, one H100, 256 concurrent requests, cached retrieval, full test split (3,176
-questions). At λ = 0.1 Aidos matches always-retrieve accuracy with 45% fewer hallucinations and 18% higher throughput.
+<p class="note">Figure: Qwen2.5-7B, one H100, cached retrieval, full test split (3,176 questions); (b) 256 concurrent
+clients. At λ = 0.1 Aidos matches always-retrieve accuracy and correct answers per second with 45% fewer hallucinations.
 Paper under review; source data in
 <a href="{REPO}/tree/main/paper">paper/</a>.</p>
 """

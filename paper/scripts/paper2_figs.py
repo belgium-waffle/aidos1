@@ -99,8 +99,32 @@ def lamsweep(d):
                      f"{r['hallucination']:.3f} | {r['goodput']:.1f} | {r['safe_goodput']:.1f} |")
     print("\n".join(lines))
     fig, (a, b) = plt.subplots(1, 2, figsize=(6.6, 2.4), gridspec_kw=dict(wspace=0.35))
-    for ax, key, ylab, title in ((a, "accuracy", "accuracy", "(a) Answer quality"),
-                                 (b, "goodput", "correct answers per second", "(b) Throughput (256 concurrent requests)")):
+    serve = Path(sys.argv[3]) / "runs.jsonl" if len(sys.argv) > 3 else None
+    panels = [(a, "accuracy", "accuracy", "(a) Answer quality")]
+    if serve is None:
+        panels.append((b, "goodput", "correct answers per second", "(b) Throughput (256 concurrent requests)"))
+    else:
+        # (b) from examples/serve_bench.py (23 Nov): every request an independent client of vLLM's async engine;
+        # the always-retrieve client submits each request as soon as its own passages arrive (fair baseline)
+        S = [json.loads(l) for l in open(serve, encoding="utf-8")]
+        sa = sorted([r for r in S if r["condition"] == "aidos"], key=lambda r: r["lam"])
+        b.plot([r["hallucination"] for r in sa], [r["goodput"] for r in sa], color=BLUE, lw=2, marker="o", ms=5,
+               mec="white", mew=0.8, label="Aidos")
+        for r in sa:
+            b.annotate(f"λ={r['lam']:g}", (r["hallucination"], r["goodput"]), textcoords="offset points",
+                       xytext=(4, 5), fontsize=6, color=INK2)
+        for cond, mk, col, lab in (("rag_pipelined", "s", ORANGE, "vLLM, always retrieve (pipelined client)"),
+                                   ("aidos_always", "D", INK2, "Aidos forced to always retrieve")):
+            r = next(x for x in S if x["condition"] == cond)
+            b.plot(r["hallucination"], r["goodput"], mk, color=col, ms=6, mec="white", mew=0.8, label=lab)
+        b.set_xlabel("hallucination rate")
+        b.set_ylabel("correct answers per second")
+        b.set_title("(b) Serving, 256 concurrent clients", fontsize=8, loc="left")
+        b.grid(color=GRID, lw=0.6)
+        b.set_xlim(0, 0.48)
+        b.set_ylim(0, 60)
+        b.legend(frameon=False, fontsize=6, loc="lower left")
+    for ax, key, ylab, title in panels:
         ax.plot([r["hallucination"] for r in ai], [r[key] for r in ai], color=BLUE, lw=2, marker="o", ms=5, mec="white", mew=0.8,
                 label=f"Aidos (λ from {ai[0]['lam']:g} to {ai[-1]['lam']:g})")
         for r in ai:
