@@ -18,3 +18,23 @@ jobs:
           pip install -e aidos-vllm --no-deps
       - name: Unit tests
         run: pytest aidos-vllm/tests -q -rs
+
+  # The pinned vLLM installed, so the contract tests check every vLLM-internal assumption Aidos relies on
+  # (engine/compat.py) against the real package. No GPU: only the Triton kernel test skips.
+  vllm-contract:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Free disk space (vLLM and its CUDA wheels need several GB)
+        run: sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL && df -h /
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install vLLM 0.21.0 and Aidos
+        run: |
+          python -m pip install --upgrade pip
+          pip install "vllm==0.21.0" pytest bm25s PyStemmer
+          pip install -e aidos-vllm --no-deps
+          python -c "import vllm; print('vllm', vllm.__version__)"
+      - name: All tests, including the vLLM contract tests
+        run: pytest aidos-vllm/tests -q -rs

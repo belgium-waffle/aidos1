@@ -1,5 +1,7 @@
 # Aidos: answer, retrieve or abstain from inside the vLLM decode loop
 
+[![tests](https://github.com/belgium-waffle/aidos1/actions/workflows/tests.yml/badge.svg?branch=main)](https://github.com/belgium-waffle/aidos1/actions/workflows/tests.yml)
+
 Aidos is a plugin for **vLLM V1** that decides, inside the engine, whether a request should answer, fetch
 evidence, or decline to answer. It scores small linear probes on the model's hidden states at every decoding step
 and acts on them in the scheduler:
