@@ -27,7 +27,7 @@ th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);verti
 </style></head><body><main>
 <nav class="top"><a href="../">Aidos</a><a href="../live-view/">Live view</a>
 <a href="../cost-explorer/">Cost explorer</a><a href="../verify/">Exactness checks</a>
-<a href="https://github.com/belgium-waffle/aidos1">Code</a></nav>
+<a href="https://github.com/belgium-waffle/aidos">Code</a></nav>
 
 <h1>Exactness checks</h1>
 <p class="lead">Aidos edits requests mid-generation: it inserts evidence into a paused request's KV cache and can roll the cache
@@ -37,7 +37,7 @@ margin below 1 nat).</p>
 <table><tr><th>check</th><th>what it tests</th><th>exact</th><th></th></tr><tr><td><code>observe == vanilla</code></td><td>Observe-only mode (probes scored, never acted on) produces exactly the tokens of unmodified vLLM.</td><td>24/24</td><td><span class='ok'>pass</span></td></tr><tr><td><code>prefill-insert == reference</code></td><td>Retrieval decided at prefill equals a fresh request with the evidence in its prompt.</td><td>24/24</td><td><span class='ok'>pass</span></td></tr><tr><td><code>mid-insert == reference</code></td><td>Evidence inserted after k generated tokens equals a fresh request with the prompt, those tokens and the evidence.</td><td>24/24</td><td><span class='ok'>pass</span></td></tr><tr><td><code>mid-insert-delayed == reference</code></td><td>The same with 300 ms of retrieval latency while the rest of the batch keeps decoding.</td><td>24/24</td><td><span class='ok'>pass</span></td></tr><tr><td><code>mid-insert-recompute == reference</code></td><td>The same on the recomputation path instead of the KV-insertion path.</td><td>24/24</td><td><span class='ok'>pass</span></td></tr><tr><td><code>rewind-insert == prefill reference</code></td><td>The deployed rewind (roll back, then insert) equals evidence at prefill.</td><td>24/24</td><td><span class='ok'>pass</span></td></tr><tr><td><code>retry-insert == reference</code></td><td>A second retrieval attempt equals a request with both evidence turns in its prompt.</td><td>24/24</td><td><span class='ok'>pass</span></td></tr><tr><td><code>forced-rollback completes</code></td><td>Forced rollbacks every three steps run to completion without corrupting other requests.</td><td>24/24</td><td><span class='ok'>pass</span></td></tr></table>
 <p class="note">This run: Qwen2.5-7B-Instruct, vLLM 0.21.0, one GPU, 24 prompts per check, installed from the release package with
 plain pip on a fresh node; overall result: all pass. Raw outputs:
-<a href="https://github.com/belgium-waffle/aidos1/tree/main/paper/results/verify_qwen2.5-7b">paper/results/verify_qwen2.5-7b</a>. In the paper the same checks pass on
+<a href="https://github.com/belgium-waffle/aidos/tree/main/paper/results/verify_qwen2.5-7b">paper/results/verify_qwen2.5-7b</a>. In the paper the same checks pass on
 five models from 7B to 70B, including tensor parallelism. Run it yourself:</p>
 <pre><code>aidos verify --model Qwen/Qwen2.5-7B-Instruct --bundle bundles/qwen2.5-7b-instruct</code></pre>
 

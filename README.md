@@ -1,6 +1,6 @@
 # Aidos: answer, retrieve or abstain from inside the vLLM decode loop
 
-[![tests](https://github.com/belgium-waffle/aidos1/actions/workflows/tests.yml/badge.svg?branch=main)](https://github.com/belgium-waffle/aidos1/actions/workflows/tests.yml)
+[![tests](https://github.com/belgium-waffle/aidos/actions/workflows/tests.yml/badge.svg?branch=main)](https://github.com/belgium-waffle/aidos/actions/workflows/tests.yml)
 
 Aidos is a plugin for **vLLM V1** that decides, inside the engine, whether a request should answer, fetch
 evidence, or decline to answer. It scores small linear probes on the model's hidden states at every decoding step
@@ -19,7 +19,7 @@ and `aidos fit` trains them for another model in about ten minutes on one GPU.
 
 This repository accompanies the system demonstration paper (under review).
 
-**Try it in your browser, no GPU needed: https://belgium-waffle.github.io/aidos1/** (live-view replay, cost explorer,
+**Try it in your browser, no GPU needed: https://belgium-waffle.github.io/aidos/** (live-view replay, cost explorer,
 exactness checks).
 
 | | |
@@ -30,8 +30,8 @@ exactness checks).
 ## Install
 
 ```bash
-git clone https://github.com/belgium-waffle/aidos1
-cd aidos1/aidos-vllm
+git clone https://github.com/belgium-waffle/aidos
+cd aidos/aidos-vllm
 pip install -e ".[bm25]"
 aidos info
 python examples/quickstart.py

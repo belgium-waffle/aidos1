@@ -1,0 +1,18 @@
+# Apptainer equivalent of Dockerfile, using the public v0.1.0 source snapshot.
+Bootstrap: docker
+From: vllm/vllm-openai:v0.21.0
+
+%post
+    set -e
+    source_dir=$(mktemp -d)
+    trap 'rm -rf "$source_dir"' EXIT
+    python3 -c 'import sys, urllib.request; urllib.request.urlretrieve("https://github.com/belgium-waffle/aidos/archive/refs/tags/v0.1.0.tar.gz", sys.argv[1])' "$source_dir/release.tar.gz"
+    mkdir -p /opt/aidos-vllm
+    tar -xzf "$source_dir/release.tar.gz" -C /opt/aidos-vllm --strip-components=2 --wildcards '*/aidos-vllm/*'
+    cd /opt/aidos-vllm
+    pip install --no-cache-dir bm25s PyStemmer
+    pip install --no-cache-dir --no-deps -e .
+    aidos info
+
+%runscript
+    exec aidos "$@"
