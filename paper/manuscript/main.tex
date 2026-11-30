@@ -98,8 +98,8 @@ explicit stop reason. Section~\ref{sec:serving} measures the cost under load.
 can tune the cost of a wrong answer, and researchers can substitute their own probes inside the serving engine.
 
 \paragraph{Availability and licence.} Code, heads, demo tools and evaluation data:
-\url{https://github.com/belgium-waffle/aidos1} (MIT licence). Browser demo (live-view replay, cost explorer,
-exactness report), no GPU needed: \url{https://belgium-waffle.github.io/aidos1}. Screencast: \pending{link}.
+\url{https://github.com/belgium-waffle/aidos} (MIT licence). Browser demo (live-view replay, cost explorer,
+exactness report), no GPU needed: \url{https://belgium-waffle.github.io/aidos}. Screencast: \pending{link}.
 
 \section{Related Systems}\label{sec:related}
 
@@ -172,8 +172,8 @@ OpenAI-compatible server with the \aidos{} scheduler:
 
 \begin{Verbatim}[fontsize=\scriptsize,frame=single,framesep=3pt]
 git clone \
-  https://github.com/belgium-waffle/aidos1
-cd aidos1/aidos-vllm
+  https://github.com/belgium-waffle/aidos
+cd aidos/aidos-vllm
 pip install -e ".[bm25]"
 aidos config bundles/qwen2.5-7b-instruct \
   --lam 1 --retriever my_docs.jsonl \
