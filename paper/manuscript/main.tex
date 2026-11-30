@@ -1,0 +1,453 @@
+% Paper 2 -- NAACL 2027 System Demonstrations (single-blind; 6 pages + up to 2 pages of appendix).
+% Compile with the official ACL template (acl.sty, acl_natbib.bst) on Overleaf: upload main.tex, references.bib
+% and figures/. Red \pending{...} markers are numbers from runs still in progress; none may remain at submission.
+\documentclass[11pt]{article}
+\usepackage[final]{acl}
+\usepackage{times}
+\usepackage{latexsym}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{microtype}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{enumitem}
+\usepackage{amsmath,amssymb}
+\usepackage{xcolor}
+\usepackage{fancyvrb}
+
+\renewcommand{\dbltopfraction}{0.85}\renewcommand{\dblfloatpagefraction}{0.8}\renewcommand{\textfraction}{0.1}
+\newcommand{\pending}[1]{\textcolor{red}{[#1]}}
+\newcommand{\aidos}{\textsc{Aidos}}
+
+\title{\aidos: Answer, Retrieve or Abstain from Inside the vLLM Decode Loop}
+
+% Single-blind: authors are visible to reviewers.
+\author{First Author \\
+  Affiliation \\
+  \texttt{email@domain} \\\And
+  Second Author \\
+  Affiliation \\
+  \texttt{email@domain} \\}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Systems that retrieve evidence or decline to answer usually decide outside the serving engine: they generate, score
+the answer with another call, then re-prompt or discard it. We present \aidos, an open-source plugin for vLLM that
+makes these decisions inside the decode loop. It reads linear probes from the model's hidden states at every step in
+one fused kernel, decides at prefill whether to answer, retrieve or abstain under a single cost parameter $\lambda$,
+pauses a request with its KV cache intact while retrieval runs and the rest of the batch keeps decoding, and can roll
+back mid-answer without retracting text already sent. A one-command verifier checks the resulting tokens against
+reference executions. On five models from 7B to 70B, \aidos{} improves utility over five adaptive-retrieval
+pipelines evaluated in the same engine. On 3,176 questions, Qwen2.5-32B with \aidos{} gave 2,062 correct answers
+against 2,064 for pipelined retrieval, while reducing wrong answers from 1,112 to 559. Of the 555 questions
+\aidos{} declined, the pipeline answered 531 incorrectly. An external client given the recorded decisions for free
+served 18.95 correct answers per second at saturation, compared with 14.64 for \aidos{} computing them online.
+A browser demo lets users inspect decisions without a GPU.
+\end{abstract}
+
+\begin{figure*}[t]
+  \centering
+  \includegraphics[width=0.85\textwidth]{figures/fig1_architecture.png}
+  \caption{\aidos{} inside vLLM. The worker computes hidden states; one fused kernel scores the heads; scores ride
+  back on the model-runner output; the scheduler decides and pauses the request (retrieval thread), inserts evidence
+  or rolls back, holding the newest tokens behind the commit horizon.}
+  \label{fig:arch}
+\end{figure*}
+
+\section{Introduction}\label{sec:intro}
+
+Two decisions largely determine how reliable LLM question answering is: when to consult external evidence, and when
+not to answer at all. Adaptive-retrieval methods make them outside the engine. FLARE \citep{jiang2023flare} and DRAGIN
+\citep{su2024dragin} draft an answer, inspect token probabilities and re-prompt; probe-based methods (Probing-RAG,
+\citealp{baek2024probingrag}; SeaKR, \citealp{yao2024seakr}; SABER, \citealp{zhu2026saber}) run an extra pass to read
+hidden states. Each pays an extra forward pass or a second prefill, and works around the scheduler rather than with it.
+
+The serving engine already holds what these decisions need: it computes the hidden states, owns the KV cache that
+makes inserting evidence cheap, and schedules other requests while one waits. What is missing is a layer that reads a
+signal from those states at every step, acts on it inside the scheduler, and checks edits against recomputation.
+\aidos{} is that layer, for vLLM V1 \citep{kwon2023vllm}.
+
+\paragraph{What it buys.} An application can send uncertain answers to a person. On Qwen2.5-7B,
+raising the cost of a wrong answer to $\lambda=1$ makes \aidos{} decline 46\% of requests and return an
+explicit stop reason. Section~\ref{sec:serving} measures the cost under load.
+
+\begin{table*}[t]
+  \centering\footnotesize
+  \setlength{\tabcolsep}{4pt}
+  \begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{0.27\textwidth}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}p{0.08\textwidth}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}p{0.09\textwidth}>{\raggedright\arraybackslash}p{0.10\textwidth}@{}}
+  \toprule
+  \textbf{System (type)} & \textbf{Decides inside the serving engine} & \textbf{Can abstain} & \textbf{Evidence into a paused request's KV cache} & \textbf{Other requests keep decoding} & \textbf{Exactness checked} \\
+  \midrule
+  FLARE, DRAGIN \citep{jiang2023flare,su2024dragin} (adaptive-RAG pipelines) & no: re-prompt & no & no: new prompt & n/a & not reported \\
+  Probing-RAG, SeaKR, SABER \citep{baek2024probingrag,yao2024seakr,zhu2026saber} (probe pipelines) & no: extra pass & SABER only & no & n/a & not reported \\
+  Self-RAG \citep{asai2024selfrag} (trained reflection tokens) & in the model, not the engine & no & no: new prompt & n/a & not reported \\
+  ReaLM-Retrieve \citep{guo2026realm} (step-level retrieval for reasoning) & outside, at step boundaries & not reported & no: re-fed context, KV reused & not reported & not reported \\
+  RAG serving: RAGCache, PipeRAG, Stream2LLM \citep{jin2024ragcache,jiang2025piperag,bachkaniwala2026stream2llm} & no decision: every request, or on a fixed schedule & no & caches, pipelines or streams the evidence & yes & not reported \\
+  \midrule
+  \textbf{\aidos} & \textbf{yes, every step} & \textbf{yes} & \textbf{yes} & \textbf{yes} & \textbf{yes} (\texttt{aidos verify}) \\
+  \bottomrule
+  \end{tabularx}
+  \caption{Where the decision is made and what each system can do, as described in each paper.}
+  \label{tab:systems}
+\end{table*}
+
+\paragraph{Who it is for.} Application teams can route abstentions to a fallback. RAG developers
+can tune the cost of a wrong answer, and researchers can substitute their own probes inside the serving engine.
+
+\paragraph{Availability and licence.} Code, heads, demo tools and evaluation data:
+\url{https://github.com/belgium-waffle/aidos1} (MIT licence). Browser demo (live-view replay, cost explorer,
+exactness report), no GPU needed: \url{https://belgium-waffle.github.io/aidos1}. Screencast: \pending{link}.
+
+\section{Related Systems}\label{sec:related}
+
+Probing hidden states for correctness is established \citep{kadavath2022know,azaria2023internal,kossen2024sep}, as is
+probe-gated retrieval \citep{baek2024probingrag,yao2024seakr}. \aidos's contribution is the engine integration.
+vLLM Hook \citep{ko2026vllmhook} exposes vLLM's internal states for probing and intervention, but leaves the scheduler
+unchanged: it does not pause requests, insert evidence into the KV cache, abstain, or check exactness.
+Table~\ref{tab:systems} places it among systems that make related decisions. RAG-serving systems reduce the cost of
+retrieving on every request; \aidos{} decides whether a request retrieves at all, so the two are complementary.
+Researchers can change the trigger by swapping the probe bundle.
+
+\section{System Design}\label{sec:design}
+
+Figure~\ref{fig:arch} shows the data path.
+
+\begin{figure*}[t]
+  \centering
+  \includegraphics[width=0.82\textwidth]{figures/fig2_live_view_paper.png}\\[3pt]
+  \includegraphics[width=0.82\textwidth]{figures/fig3_cost_explorer_paper.png}
+  \caption{\textbf{(a, top)} \texttt{aidos live}, 8.4\,s into a 64-question batch on Qwen2.5-7B (live BM25 over 21M
+  passages, 300\,ms added latency): six requests paused for retrieval with their KV cache kept, eight decoding, and
+  among the just-finished requests three abstentions; lines are the probe's risk at each token.
+  \textbf{(b, bottom)} \texttt{aidos lambda} at $\lambda = 1$ (Qwen2.5-7B, in domain): errors
+  against coverage for \aidos{} across $\lambda$, the five pipelines with an abstain option, and a reasoning model
+  (Qwen3-8B with thinking and search) told the same $\lambda$, with utilities at this $\lambda$. Every point is a
+  measured held-out result.}
+  \label{fig:demo}
+\end{figure*}
+
+\paragraph{Signals.} Five linear heads drive the default policy: \emph{pre} (last prompt token: will the answer be
+wrong?), \emph{post} (each generated token: has the answer gone wrong?), \emph{help} (last prompt token: will the
+answer with evidence be wrong?), and \emph{pre\_rag} / \emph{post\_rag} (the same after evidence is inserted).
+Standardisation, weights and Platt scaling \citep{platt1999probabilistic} fold into one vector per layer, so each head
+is one dot product. In-engine activations match offline ones (cosine $\ge 0.9997$).
+
+\paragraph{Policy.} Each decision maximises expected utility: $+1$ for a correct answer, $-\lambda$ for a wrong one, 0
+for an abstention, $-c$ per retrieval ($c = 0.02$). Answering with calibrated error probability $p$ is worth
+$1-(1+\lambda)p$, so it beats abstaining only when $p < 1/(1+\lambda)$. At prefill \aidos{} compares answering,
+retrieving and abstaining; while answering it continues only while continuing is worth more than the alternatives;
+after evidence arrives it answers only if the evidence-conditioned answer has positive expected utility. $\lambda$ is
+the only user setting. A Learn-then-Test procedure \citep{angelopoulos2021ltt} can instead certify a hallucination
+budget, optionally jointly with a retrieval budget (Appendix~\ref{app:ltt}).
+
+\paragraph{Engine mechanics.}
+\begin{itemize}[leftmargin=*,nosep]
+  \item \emph{Capture without touching the compiled graph:} \aidos{} reuses the auxiliary hidden-state outputs vLLM
+  provides for EAGLE-3 \citep{li2025eagle3}, so the forward pass, \texttt{torch.compile} and CUDA graphs are unchanged
+  (other models fall back to forward hooks in eager mode).
+  \item \emph{One fused kernel, no extra synchronisation:} a Triton \citep{tillet2019triton} gather--GEMV scores all
+  heads for every request in one launch; scores are copied asynchronously and are ready when vLLM synchronises for
+  the sampled tokens anyway.
+  \item \emph{Side channel on existing objects:} scores travel on the runner output and directives on the scheduler
+  output; no new inter-process communication, so tensor parallelism works.
+  \item \emph{Pause and insert:} a retrieving request leaves the running set but keeps its KV blocks and batch slot; a
+  worker thread retrieves; the evidence, formatted with the model's chat template, is appended as tokens and only
+  those are prefilled. Concurrent searches are coalesced into one batched search: 16 BM25 searches over 21M passages
+  take 1.3\,s instead of 7.1\,s, and the longest all-paused stall in a live batch fell from 16.6\,s to 2.8\,s.
+  \item \emph{Rollback and commit horizon:} constant-time rewind of the computed-token counter with prefix-cache
+  invalidation; the newest $h$ tokens are withheld from the client, so a rollback never retracts text the user has
+  seen.
+  \item \emph{Packaging:} a vLLM general plugin plus a scheduler class, not a fork, inactive unless configured; every
+  vLLM-internal touch-point lives in one compatibility module checked by contract tests. Synchronous scheduling is
+  required.
+\end{itemize}
+
+\section{Using \aidos}\label{sec:using}
+
+\paragraph{Serve.} Install from a clone, write a runtime file for a model and a cost setting, and start vLLM's
+OpenAI-compatible server with the \aidos{} scheduler:
+
+\begin{Verbatim}[fontsize=\scriptsize,frame=single,framesep=3pt]
+git clone \
+  https://github.com/belgium-waffle/aidos1
+cd aidos1/aidos-vllm
+pip install -e ".[bm25]"
+aidos config bundles/qwen2.5-7b-instruct \
+  --lam 1 --retriever my_docs.jsonl \
+  --status status.json -o aidos.json
+AIDOS_CONFIG=aidos.json vllm serve \
+  Qwen/Qwen2.5-7B-Instruct --scheduler-cls \
+  aidos.engine.scheduler.AidosScheduler \
+  --no-async-scheduling
+\end{Verbatim}
+
+Retrievers are the user's own documents (BM25 in memory; \citealp{robertson2009bm25}), a precomputed cache, a BM25
+index (we use the 21M-passage Wikipedia split of \citealp{karpukhin2020dpr}), or any Python search function. An
+abstention returns stop reason \texttt{aidos\_abstain}. We ran these commands from the release package on a fresh
+node: the server answered an OpenAI-style request.
+
+\paragraph{Example.} With $\lambda = 1$, a two-document corpus and Qwen2.5-7B, the script
+\texttt{examples/three\_questions.py} asks three questions. For ``What is the capital of France?'' the prefill risk is 0.00 and it answers ``Paris''. For a
+fictional company described only in the corpus (``In which town was Zorvath Labs founded?'') the risk is 0.81, so
+retrieving is worth more than answering: the request pauses, retrieves and answers ``Meldrick''. For a question no
+document answers (``Who won the 1987 Tour de Meldrick?'') the risk is 0.95; it retrieves and starts to answer,
+the evidence-conditioned head reads 0.94 on the first generated tokens, and the request ends with stop reason
+\texttt{aidos\_abstain}. Sent to \texttt{vllm serve}, the last two questions give the same outcomes (the abstention
+as an empty answer with that stop reason).
+
+\begin{figure*}[t]
+  \centering
+  \includegraphics[width=0.8\textwidth]{figures/fig_lamsweep.pdf}
+  \caption{Full test split, Qwen2.5-7B, one H100, cached retrieval. (a) Accuracy against hallucination rate for
+  \aidos{} at $\lambda \in \{0.1, 0.25, 0.5, 1, 2, 4\}$ and for always-retrieve. (b) Correct answers per second under
+  saturation (256 active sequences maximum): \aidos{} at $\lambda = 0.1$ and 1, an always-retrieve client
+  that submits each request as soon as its passages arrive, and \aidos{} forced to retrieve for every request.}
+  \label{fig:lamsweep}
+\end{figure*}
+
+\paragraph{Bring your own model.} \texttt{aidos fit --model M --retriever R --out B} generates answers with and
+without evidence, selects layers on validation data, calibrates the five heads and writes the policy bundle.
+It accepts TriviaQA and PopQA or the user's labelled questions. Fitting Qwen2.5-7B takes 11 minutes on one H100
+and yields held-out utility 0.394 at $\lambda=1$ (released heads 0.392). On Qwen2.5-3B, which has no released
+heads, fitting takes six minutes and the resulting bundle passes \texttt{aidos verify}.
+
+\paragraph{Watch it work (Figure~\ref{fig:demo}a).} \texttt{aidos live} shows each request's state (decoding, paused
+for retrieval with its KV cache kept, abstained) and the probe's risk at every token, from a snapshot the scheduler
+writes (rate-limited, atomic, off by default).
+
+\paragraph{Choose $\lambda$ (Figure~\ref{fig:demo}b).} \texttt{aidos lambda} lets a user move $\lambda$ and see
+coverage and errors move, from measured results: on Qwen2.5-7B, \aidos{} answers 54\% of questions with 6.9\% wrong
+at $\lambda = 1$ and 34\% with 1.7\% wrong at $\lambda = 4$, while a reasoning model told the same $\lambda$ stays at
+about 84\% answered and 25\% wrong.
+
+\paragraph{Check it.} \texttt{aidos verify} reruns the eight exactness checks of \S\ref{sec:exact} on the user's GPU
+and vLLM build in about nine minutes; it passes on the release package (Qwen2.5-7B, vLLM 0.21.0).
+
+\section{Evaluation}\label{sec:eval}
+
+\paragraph{Setup.} Qwen2.5-7B, Llama-3.1-8B, Mistral-7B, Qwen2.5-32B and Llama-3.3-70B (tensor parallelism 2)
+\citep{qwen2025qwen25,grattafiori2024llama3,jiang2023mistral}; TriviaQA \citep{joshi2017triviaqa} and PopQA
+\citep{mallen2023popqa} in domain; NQ \citep{kwiatkowski2019nq}, HotpotQA \citep{yang2018hotpotqa}, 2WikiMultihopQA
+\citep{ho2020twowiki} and SciQ \citep{welbl2017sciq} out of domain; a sealed set of 6,882 in-domain questions per model
+evaluated once with frozen policies.
+
+\subsection{Exactness}\label{sec:exact}
+
+Greedy decoding makes the expected output exact. Eight checks: observe-only equals vLLM; evidence at prefill equals a
+fresh request with the evidence in its prompt; evidence inserted after $k$ tokens equals the prompt, those tokens and
+the evidence (also with 300\,ms retrieval latency and on the recompute path); the deployed rewind; a second
+retrieval; forced rollbacks every three steps. Across the five evaluation models, including tensor-parallel 70B,
+all 24 prompts matched in each check except Qwen2.5-7B retry-insert (23/24, one bf16 near-tie).
+An H200 run of the v0.1.0 release recipe rebuilt with Apptainer passed all eight checks on Qwen2.5-7B
+(24/24 each). In-engine utility matches the offline simulation within 0.006.
+
+\subsection{Answer quality}\label{sec:quality}
+
+\begin{table}[t]
+  \centering\footnotesize
+  \setlength{\tabcolsep}{3pt}
+  \resizebox{\columnwidth}{!}{%
+  \begin{tabular}{@{}lccccc@{}}
+  \toprule
+  & Qwen-7B & Llama-8B & Mistral-7B & Qwen-32B & Llama-70B \\
+  \midrule
+  \aidos & \textbf{0.392} & \textbf{0.435} & \textbf{0.390} & \textbf{0.504} & \textbf{0.545} \\
+  Strongest pipeline & 0.213 & 0.336 & 0.278 & 0.383 & 0.475 \\
+  Lead over all five & +.18--.24 & +.10--.15 & +.11--.19 & +.12--.17 & +.07--.13 \\
+  \bottomrule
+  \end{tabular}}
+  \caption{Utility at $\lambda = 1$ (test): \aidos, the strongest of five adaptive-retrieval pipelines run in the same
+  engine with the same retriever and an abstain option, and the range of \aidos's lead over all five (all
+  Holm-significant). Per-pipeline results: Appendix~\ref{app:pipelines}.}
+  \label{tab:quality}
+\end{table}
+
+\aidos{} wins all 75 comparisons across $\lambda \in \{1, 2, 4\}$ and all 48 on the sealed set
+(Table~\ref{tab:quality}), with 0.40--0.57 times the hallucination rate of the strongest pipeline (validated labels).
+Against faithful re-implementations as released it beats SABER, Probing-RAG, SeaKR, CtrlA \citep{liu2024ctrla} and
+Self-RAG (+0.11 to +0.80) using 0.70 retrievals per question against 1.0--1.27. Against reasoning models told the same
+cost (Qwen3 with thinking and passages or search, \citealp{qwen2025qwen3}; R1-Distill, \citealp{deepseek2025r1};
+Search-R1, \citealp{jin2025searchr1}), \aidos{} adapts how much it answers (wrong on 6.9\%, 3.8\% and 1.7\% of questions
+at $\lambda = 1$, 2 and 4, against about 25\% at every $\lambda$) and answers 6--21 times faster; out of domain the
+reasoning systems make fewer errors at matched coverage. Replacing the probes with token log-probabilities costs
+0.09--0.21 utility.
+
+\paragraph{Where the gain comes from.} Most of it comes from the probes read after evidence arrives: removing them costs
+0.05--0.15 utility on every model, while the prefill probe mainly saves retrievals (0.68--0.75 per question on Qwen,
+28--31\% fewer than retrieving for every question at equal utility). The probes read the model's state, not question
+difficulty: they beat a router trained on the question text alone on every model (+0.05 to +0.18 AUROC, and in
+utility). The decisions themselves do not need the engine: giving the strongest probe pipelines (SABER,
+Probing-RAG) \aidos's abstention step ties them in domain (5 wins, 39 ties, 1 loss), though \aidos{} still leads on
+unseen datasets (37 wins, 8 ties, 0 losses). What the engine adds is cost: one model call instead of 1.6--2.5,
+30--55\% fewer prompt tokens. Selective routing also saves searches (\S\ref{sec:serving}). Results are stable across seeds (probe AUROC s.d.\ $\le 0.003$) and under a second LLM judge (90--97\%
+agreement; every paired difference keeps its sign).
+
+\subsection{Serving}\label{sec:serving}
+
+\paragraph{Throughput.} We submit all 3,176 questions at once to vLLM's asynchronous engine, capped at
+256 active sequences. A correct answer contains a normalized gold alias as a whole-word span.
+On Qwen2.5-7B (one H100), the pipelined client retrieves cached passages in worker threads and submits each
+request when its passages arrive. It delivers 49.4 correct answers/s. \aidos{} delivers 50.4 at $\lambda=0.1$
+and 50.1 at $\lambda=1$, while the share of wrong answers falls from 43.2\% to 23.8\% and 6.7\%,
+respectively (Figure~\ref{fig:lamsweep}b). Under forced retrieval, \aidos{} serves 74.5 requests/s versus
+87.0 for the pipelined client. Adding 50\,ms per search has little effect on either pipelined system.
+With live BM25 search over 21M passages, selective retrieval raises goodput from 3.4 to 4.0 correct answers/s
+(Appendix~\ref{app:throughput}). On Qwen2.5-32B (one H200, cached retrieval), $\lambda=0.1$ yields 14.77
+correct answers/s against 11.70 for pipelined retrieval in one run.
+
+\paragraph{Cost of online decisions.} An external vLLM client replayed recorded 32B routes, fetching the same
+cached evidence for routed requests and skipping generation on abstentions. It received both decisions for free.
+Across three saturation runs all 3,176 routes matched. Median correct answers/s were 14.64 for \aidos{}
+and 18.95 for replay. At 14 arrivals/s both delivered 8.96 correct answers/s, but the 95th-percentile latency
+of answered requests was 0.81\,s for \aidos{} and 0.50\,s for replay. Thus the gain over always retrieving
+depends on selective routing. The control measures the combined cost of computing and executing decisions online
+(Appendix~\ref{app:throughput}).
+
+\paragraph{Latency.} At 70 Poisson arrivals/s on 7B, median/p99 latency is 0.11/0.35\,s for pipelined retrieval,
+0.08/0.29\,s for \aidos{} at $\lambda=1$ and 0.13/0.42\,s at $\lambda=0.1$. Requests answered without retrieval
+finish in a median 0.03--0.07\,s while others wait for evidence.
+
+\paragraph{Overhead.} Scoring every token without acting costs 2.1\% of requests per second at 128 concurrent
+requests and 3.8\% at 256 (10,000 questions, three runs), against vLLM with the same synchronous scheduling; giving up
+vLLM's asynchronous scheduling costs about 5\% more at 256. At 32 concurrent requests, where the GPU is not saturated,
+the scoring-only engine was not slower (407 against 370 requests per second). Per decode step the cost is 1.8--2.9\% at 32--70B and
+9--10\% at 7--8B, where the model step is short. Median latency at batch 1 matches probe-gated pipelines at 7--32B and
+is higher at 70B (446\,ms against 136--351\,ms).
+
+\section*{Limitations}
+Our gains concern short-answer QA. Rollback did not improve factoid answers, and mid-answer insertion did not
+beat up-front retrieval on long answers (Appendix~\ref{app:reasoning}). Transfer to private corpora is untested.
+Heads require labelled questions per model. The certified error budget assumes exchangeability and fails under
+distribution shift. The plugin requires synchronous scheduling and supports neither speculative decoding nor
+pipeline parallelism. It pins vLLM 0.21. On v0.34, changes to runner and scheduler internals break five of 50 CPU
+tests, all in the compatibility module's contract suite.
+
+\section*{Ethics and Broader Impact}
+
+Abstention reduces confident misinformation but may withhold answers unevenly across topics or populations, which
+deployers should monitor. All datasets are public.
+
+\section*{Acknowledgements}
+
+% Required by the NAACL 2027 demo call: disclose generative-AI use here. Authors: check this wording.
+We used an AI coding assistant for parts of the code, the analysis scripts and the editing of this paper. Every
+experiment was run, and every number checked against its source data, by the authors.
+
+\bibliography{references}
+
+\appendix
+
+\section{Utility against each pipeline}\label{app:pipelines}
+
+The five pipelines run in the same engine with the same retriever and passages, each with an abstain option and
+thresholds chosen on validation data at every $\lambda$: FLARE and DRAGIN (draft, trigger on token probabilities or
+entropy, re-prompt with evidence); Probing-RAG (a hidden-state probe before answering, instantiated with \aidos's own
+\emph{pre} head, the strongest probe available); SEP-RAG (gated by a semantic-entropy probe, \citealp{kossen2024sep});
+SE-RAG (gated by semantic entropy over sampled answers, \citealp{farquhar2024semantic}).
+
+\begin{table}[h]
+  \centering\footnotesize
+  \setlength{\tabcolsep}{3pt}
+  \resizebox{\columnwidth}{!}{%
+  \begin{tabular}{@{}lccccc@{}}
+  \toprule
+  & Qwen-7B & Llama-8B & Mistral-7B & Qwen-32B & Llama-70B \\
+  \midrule
+  vs FLARE & +0.239 & +0.149 & +0.186 & +0.171 & +0.127 \\
+  vs DRAGIN & +0.197 & +0.102 & +0.150 & +0.148 & +0.089 \\
+  vs Probing-RAG & +0.178 & +0.121 & +0.113 & +0.126 & +0.070 \\
+  vs SEP-RAG & +0.200 & +0.132 & +0.147 & +0.143 & +0.093 \\
+  vs SE-RAG & +0.189 & +0.099 & +0.146 & +0.121 & +0.072 \\
+  \bottomrule
+  \end{tabular}}
+  \caption{Utility of \aidos{} minus each pipeline ($\lambda = 1$, test); all Holm-significant.}
+  \label{tab:pipelines}
+\end{table}
+
+Giving the strongest faithful pipelines \aidos's abstention step closes the in-domain gap (5 wins, 39 ties, 1 loss);
+on unseen datasets \aidos{} still leads (37 wins, 8 ties, 0 losses). Out of domain its hallucination ratio is
+0.47--0.75 at slightly lower accuracy.
+
+\section{Certified budgets}\label{app:ltt}
+
+Learn-then-Test ($\delta = 0.1$): violation rate at most 0.022 at every tested $\alpha$ except $\alpha = 0.03$ (about
+0.11, a finite-sample effect); with hallucination at most 0.10, accuracy 0.48--0.62 against 0.27--0.43 for the
+pipelines; jointly with a retrieval budget \aidos{} is more accurate in 29 of 30 cells (70B: hallucination
+$\le 10\%$ with 12\% retrieval at accuracy 0.586). No guarantee out of domain (hallucination 1.5--2 times $\alpha$).
+
+\section{Throughput at all loads and retrieval settings}\label{app:throughput}
+
+Table~\ref{tab:throughput} reports correct answers per second over all requests, counting each abstention as zero
+correct answers. The load column gives the maximum number of sequences scheduled per step.
+
+\paragraph{Replay control.} We reused the original 32B question order, per-rate route traces, eight retrieval
+workers, greedy decoding and 32-token cap. Each condition used a fresh engine on the same H200. We alternated
+condition order over three repetitions at each load. At saturation, correct answers/s ranged from 14.63 to 14.66
+for \aidos{} and 18.93 to 18.97 for replay. With the same seeded Poisson schedule at 14 requests/s, online
+decisions differed from the frozen routes on 1, 5 and 3 questions, respectively. Answered-request p95 latency
+from client dispatch ranged from 0.799 to 0.820\,s for \aidos{} and 0.502 to 0.504\,s for replay. The replay
+client pays for retrieval even when the recorded decision after retrieval is to abstain.
+
+\begin{table*}[t]
+  \centering\footnotesize
+  \setlength{\tabcolsep}{5pt}
+  {%
+  \begin{tabular}{@{}llrrrrrr@{}}
+  \toprule
+  Retrieval & System & Load & Req/s & Acc. & Abst. & Hall. & Corr./s \\
+  \midrule
+  cache & closed-book & 32 & 330.7 & .368 & .000 & .632 & 121.7 \\
+  cache & always retrieve & 32 & 75.6 & .568 & .000 & .432 & 42.9 \\
+  cache & \aidos{} $\lambda{=}1$ & 32 & 106.5 & .473 & .460 & .067 & 50.4 \\
+  cache & closed-book & 128 & 934.8 & .366 & .000 & .634 & 342.0 \\
+  cache & always retrieve & 128 & 79.0 & .568 & .000 & .432 & 44.8 \\
+  cache & \aidos{} $\lambda{=}1$ & 128 & 113.7 & .474 & .458 & .067 & 53.9 \\
+  cache & closed-book & 256 & 1258.3 & .366 & .000 & .634 & 460.4 \\
+  cache & always retrieve & 256 & 78.5 & .568 & .000 & .432 & 44.6 \\
+  cache & \aidos{} $\lambda{=}0.1$ & 256 & 92.7 & .571 & .191 & .238 & 52.9 \\
+  cache & \aidos{} $\lambda{=}0.25$ & 256 & 95.1 & .550 & .287 & .163 & 52.4 \\
+  cache & \aidos{} $\lambda{=}0.5$ & 256 & 100.1 & .522 & .363 & .115 & 52.3 \\
+  cache & \aidos{} $\lambda{=}1$ & 256 & 111.3 & .473 & .460 & .067 & 52.7 \\
+  cache & \aidos{} $\lambda{=}2$ & 256 & 111.8 & .410 & .553 & .037 & 45.9 \\
+  cache & \aidos{} $\lambda{=}4$ & 256 & 117.9 & .318 & .663 & .019 & 37.5 \\
+  +50\,ms & retrieve first, then generate & 256 & 52.5 & .568 & .000 & .432 & 29.8 \\
+  +50\,ms & \aidos{}, always retrieve & 256 & 79.3 & .568 & .000 & .432 & 45.1 \\
+  \midrule
+  \multicolumn{8}{@{}l}{\emph{Serving: independent clients of the async engine (\texttt{examples/serve\_bench.py})}} \\
+  cache & always retrieve, pipelined & 256 & 87.0 & .568 & .000 & .432 & 49.4 \\
+  cache & \aidos{}, always retrieve & 256 & 74.5 & .568 & .000 & .432 & 42.3 \\
+  cache & \aidos{} $\lambda{=}0.1$ & 256 & 88.2 & .571 & .191 & .238 & 50.4 \\
+  cache & \aidos{} $\lambda{=}1$ & 256 & 106.0 & .473 & .460 & .067 & 50.1 \\
+  +50\,ms & always retrieve, pipelined & 256 & 87.0 & .568 & .000 & .432 & 49.4 \\
+  +50\,ms & \aidos{} $\lambda{=}1$ & 256 & 106.2 & .473 & .460 & .067 & 50.2 \\
+  BM25 21M & always retrieve, pipelined & 256 & 7.1 & .482 & .000 & .518 & 3.4 \\
+  BM25 21M & \aidos{} $\lambda{=}1$ & 256 & 9.9 & .405 & .535 & .060 & 4.0 \\
+  \midrule
+  \multicolumn{8}{@{}l}{\emph{Serving, Qwen2.5-32B on one H200 (same benchmark, one run)}} \\
+  cache & always retrieve, pipelined & 256 & 18.0 & .650 & .000 & .350 & 11.7 \\
+  cache & \aidos{}, always retrieve & 256 & 17.8 & .650 & .000 & .350 & 11.6 \\
+  cache & \aidos{} $\lambda{=}0.1$ & 256 & 22.7 & .649 & .175 & .176 & 14.8 \\
+  cache & \aidos{} $\lambda{=}1$ & 256 & 24.2 & .583 & .350 & .066 & 14.1 \\
+  \bottomrule
+  \end{tabular}}
+  \caption{Full test split (3,176 questions; Qwen2.5-7B on one H100, except the last block). Top: \texttt{examples/goodput.py}, an offline batch
+  in which always-retrieve fetches passages for every question before generating, so retrieval does not overlap
+  generation. Bottom: the serving benchmark, where the always-retrieve client submits each request as soon as its own
+  passages arrive; this is the fair comparison. ``cache'': precomputed retrieval; ``+50\,ms'': the same with 50\,ms
+  added per search; ``BM25 21M'': live BM25 over 21M Wikipedia passages, eight search threads. Closed-book vLLM never
+  retrieves and is shown for reference. The repository contains the 7B measurements. The accompanying
+  32B analysis archive includes per-request records and the replay analysis.}
+  \label{tab:throughput}
+\end{table*}
+
+\section{Reasoning models and long answers}\label{app:reasoning}
+
+Speed: 0.32\,s median against 1.3--3.0\,s at 7--8B, about 4 generated tokens against 285--650. Quality in domain:
+\aidos{} leads Qwen3 with passages or search by 0.08--0.10 utility; out of domain the reasoning systems lead by
+0.03--0.20 depending on the label set. Long answers (FActScore; \citealp{min2023factscore}): mid-answer insertion
+beats FLARE by 0.17--0.36 but up-front retrieval by only 0.01--0.05.
+
+\end{document}
