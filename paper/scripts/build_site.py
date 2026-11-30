@@ -18,7 +18,7 @@ DEMO = ROOT / "aidos-vllm" / "src" / "aidos" / "demo"
 RES = ROOT / "paper" / "results"
 FIG = ROOT / "paper" / "figures"
 OUT = ROOT / "docs"
-REPO = "https://github.com/belgium-waffle/aidos1"
+REPO = "https://github.com/belgium-waffle/aidos"
 
 STYLE = """
 :root{--bg:#fbfaf7;--panel:#fff;--ink:#1d1d1b;--muted:#6b6a65;--line:#e4e1d8;--accent:#2f6f5e;--chip:#f1efe8;--code:#f4f2ec}
@@ -78,7 +78,7 @@ rollback and retries reproduce recomputation token for token (24 of 24 prompts e
 
 <h2>Run it on your GPU</h2>
 <pre><code>git clone {REPO}
-cd aidos1/aidos-vllm
+cd aidos/aidos-vllm
 pip install -e ".[bm25]"          # pins vllm 0.21.*
 aidos info
 python examples/quickstart.py     # three questions on a two-document corpus
